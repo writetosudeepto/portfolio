@@ -135,36 +135,121 @@
   }
 }
 
-// Navbar trigger button — mirrors .theme-toggle-navbar styling
+// Navbar trigger button — same 35px footprint as .theme-toggle-navbar
+// (Navbar.scss) but frosted-glass with a breathing glow and blinking cursor
+@keyframes terminal-glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 6px rgba(0, 255, 65, 0.2);
+    border-color: rgba(0, 255, 65, 0.35);
+  }
+  50% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 16px rgba(0, 255, 65, 0.55),
+      0 0 28px rgba(0, 255, 65, 0.2);
+    border-color: rgba(0, 255, 65, 0.8);
+  }
+}
+
+@keyframes terminal-glow-pulse-light {
+  0%,
+  100% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 4px rgba(10, 122, 47, 0.15);
+    border-color: rgba(10, 122, 47, 0.35);
+  }
+  50% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 12px rgba(0, 200, 81, 0.45);
+    border-color: rgba(10, 122, 47, 0.75);
+  }
+}
+
+@keyframes terminal-cursor-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
 .terminal-toggle-navbar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 35px;
+  height: 35px;
   border-radius: 50%;
-  border: none;
+  // Frosted glass over the navbar / space background
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #0a7a2f;
+  border: 1px solid rgba(10, 122, 47, 0.45);
+  position: relative;
+  z-index: 9999;
+  pointer-events: auto;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
   cursor: pointer;
-  background: rgba(0, 0, 0, 0.08);
-  color: var(--black-color);
+  transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out,
+    transform 0.3s ease-in-out;
+  animation: terminal-glow-pulse-light 3s ease-in-out infinite;
+
   font-family: "SF Mono", "Monaco", "Consolas", monospace;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  line-height: 1;
+
+  .terminal-cursor {
+    animation: terminal-cursor-blink 1.2s step-end infinite;
+  }
 
   &:hover {
-    background: var(--secondary-color);
-    color: #ffffff;
+    background: #00c851;
+    color: #002a10;
+    border-color: #00c851;
+    transform: scale(1.08);
+    animation: none;
+    box-shadow: 0 0 16px rgba(0, 200, 81, 0.6);
+
+    .terminal-cursor {
+      animation: none;
+    }
   }
 
   [data-theme="dark"] & {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 255, 65, 0.07);
     color: #00ff41;
+    border-color: rgba(0, 255, 65, 0.45);
+    text-shadow: 0 0 6px rgba(0, 255, 65, 0.6);
+    animation: terminal-glow-pulse 3s ease-in-out infinite;
 
     &:hover {
-      box-shadow: 0 0 12px rgba(0, 255, 65, 0.5);
-      background: rgba(0, 255, 65, 0.15);
+      background: #00c851;
+      color: #002a10;
+      text-shadow: none;
+      animation: none;
+      box-shadow: 0 0 18px rgba(0, 255, 65, 0.6);
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+
+    [data-theme="dark"] & {
+      animation: none;
+    }
+
+    .terminal-cursor {
+      animation: none;
+    }
+  }
+
+  @media screen and (min-width: 2000px) {
+    width: 50px;
+    height: 50px;
+    font-size: 1.1rem;
   }
 }
 

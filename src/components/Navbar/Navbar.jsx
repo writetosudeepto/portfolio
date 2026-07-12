@@ -78,7 +78,8 @@ const Navbar = () => {
             aria-label="Open terminal (Ctrl+K)"
             title="Terminal (Ctrl+K)"
           >
-            {">_"}
+            {">"}
+            <span className="terminal-cursor">_</span>
           </button>
           <button
             className="theme-toggle-navbar"
