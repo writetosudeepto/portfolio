@@ -102,10 +102,15 @@
 
 .app__social {
   display: flex;
-  justify-content: flex-end;
+  // Pin the rail to the viewport (sections taller than 100vh used to push
+  // the last icons below the fold) with the icons vertically centered
+  justify-content: center;
   align-items: center;
   flex-direction: column;
-  position: relative;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
   z-index: 10;
 
   padding: 1rem;
@@ -149,6 +154,19 @@
       svg {
         width: 30px;
         height: 30px;
+      }
+    }
+
+    // Short viewports (small laptops, landscape phones): shrink so all
+    // seven icons still fit on screen
+    @media screen and (max-height: 560px) {
+      width: 30px;
+      height: 30px;
+      margin: 0.15rem 0;
+
+      svg {
+        width: 12px;
+        height: 12px;
       }
     }
   }
