@@ -36,6 +36,17 @@ const Work = () => {
     }, 500);
   };
 
+  // Skill planet modals dispatch this to jump here pre-filtered
+  useEffect(() => {
+    const onExternalFilter = (e) => {
+      const filter = e.detail?.filter;
+      if (filter) handleWorkFilter(filter);
+    };
+    window.addEventListener("portfolio:filter-work", onExternalFilter);
+    return () =>
+      window.removeEventListener("portfolio:filter-work", onExternalFilter);
+  }, [works]);
+
   function getSourceIcon(source) {
     if (source === "github") {
       return <AiFillGithub />;

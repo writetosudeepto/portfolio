@@ -71,6 +71,16 @@ const Navbar = () => {
       <div className="app__navbar-right">
         <div className="app__navbar-actions">
           <button
+            className="terminal-toggle-navbar"
+            onClick={() =>
+              window.dispatchEvent(new Event("portfolio:toggle-terminal"))
+            }
+            aria-label="Open terminal (Ctrl+K)"
+            title="Terminal (Ctrl+K)"
+          >
+            {">_"}
+          </button>
+          <button
             className="theme-toggle-navbar"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}

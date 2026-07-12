@@ -4,6 +4,7 @@ import { AiOutlineDownload, AiOutlineRocket } from "react-icons/ai";
 import { AppWrap } from "../../wrapper";
 import { images } from "../../constants";
 import HeaderTicket from "../../components/CinemaTicket/HeaderTicket";
+import InteractiveBender from "../../components/InteractiveBender/InteractiveBender";
 import "./Header.scss";
 
 const scaleVariants = {
@@ -54,6 +55,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#61dafb', 
       mass: 1.05,
       name: 'React',
+      workFilter: 'Web App',
       description: 'JavaScript library for building interactive user interfaces',
       experience: '4+ years',
       proficiency: 93,
@@ -66,6 +68,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#3776ab', 
       mass: 1.2,
       name: 'Python',
+      workFilter: 'Data Science',
       description: 'Versatile programming language for data science, web development, and automation',
       experience: '5+ years',
       proficiency: 95,
@@ -78,6 +81,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#336791', 
       mass: 1.1,
       name: 'SQL',
+      workFilter: 'Data Analysis',
       description: 'Database query language for data retrieval and manipulation',
       experience: '5+ years',
       proficiency: 92,
@@ -90,6 +94,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#02569b', 
       mass: 1.3,
       name: 'Flutter',
+      workFilter: 'Flutter',
       description: 'Cross-platform mobile app development framework by Google',
       experience: '3+ years',
       proficiency: 88,
@@ -102,6 +107,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#013243', 
       mass: 1.5,
       name: 'NumPy',
+      workFilter: 'Data Science',
       description: 'Fundamental package for scientific computing with Python',
       experience: '4+ years',
       proficiency: 90,
@@ -114,6 +120,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#e97627', 
       mass: 1.0,
       name: 'Tableau',
+      workFilter: 'Data Visualization',
       description: 'Powerful data visualization and business intelligence platform',
       experience: '3+ years',
       proficiency: 85,
@@ -126,6 +133,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       color: '#4285f4', 
       mass: 0.9,
       name: 'BigQuery',
+      workFilter: 'Data Analysis',
       description: 'Google Cloud\'s serverless data warehouse for analytics',
       experience: '2+ years',
       proficiency: 80,
@@ -1528,7 +1536,7 @@ const Header = () => {
         transition={{ duration: 0.5, delayChildren: 0.5 }}
         className="app__header-img"
       >
-        <img src={images.profile} alt="profile_bg" />
+        <InteractiveBender />
         <motion.img
           whileInView={{ scale: [0, 1] }}
           transition={{ duration: 1, ease: "easeInOut" }}
@@ -1708,6 +1716,40 @@ const Header = () => {
                   </span>
                 ))}
               </div>
+
+              {selectedPlanet.workFilter && (
+                <button
+                  onClick={() => {
+                    const filter = selectedPlanet.workFilter;
+                    setSelectedPlanet(null);
+                    setHoveredPlanet(null);
+                    window.dispatchEvent(
+                      new CustomEvent('portfolio:filter-work', { detail: { filter } })
+                    );
+                    document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  style={{
+                    marginTop: '15px',
+                    width: '100%',
+                    padding: '10px 16px',
+                    background: `${selectedPlanet.color}25`,
+                    color: selectedPlanet.color,
+                    border: `1px solid ${selectedPlanet.color}80`,
+                    borderRadius: '8px',
+                    fontFamily: 'Courier New, monospace',
+                    fontSize: '13px',
+                    fontWeight: 'bold',
+                    letterSpacing: '1px',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => { e.target.style.background = `${selectedPlanet.color}45`; }}
+                  onMouseLeave={(e) => { e.target.style.background = `${selectedPlanet.color}25`; }}
+                >
+                  View related projects →
+                </button>
+              )}
             </div>
 
             {/* Orbital Physics */}
