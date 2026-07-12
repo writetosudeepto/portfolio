@@ -4,7 +4,7 @@
   --font-base: "Courier New", monospace;
 
   --primary-color: #c6c6c6; /* Light gray like stone */
-  --secondary-color: #4dd0e1; /* Diamond blue */
+  --secondary-color: #0097a7; /* Diamond blue, darkened for contrast on light backgrounds */
   --black-color: #2c2c2c;
   --lightGray-color: #8f8f8f;
   --gray-color: #6b6b6b; /* Cobblestone gray */

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { AiOutlineDownload, AiOutlineRocket } from "react-icons/ai";
 import { AppWrap } from "../../wrapper";
 import { images } from "../../constants";
 import HeaderTicket from "../../components/CinemaTicket/HeaderTicket";
@@ -208,7 +209,11 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
     ];
     
     const colorScheme = colorSchemes[Math.floor(Math.random() * colorSchemes.length)];
-    
+
+    const size = 120 + Math.random() * 80; // 120-200px guitars (larger for detail)
+    const zPosition = -300 - Math.random() * 400; // Start further back
+    const perspective = Math.max(0.3, 1 + zPosition / 250);
+
     return {
       id: `guitar-${Date.now()}-${Math.random()}`,
       type: guitarType,
@@ -216,11 +221,13 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
       y: spawn.y,
       targetX: windowWidth * (0.2 + Math.random() * 0.6), // Wider target area
       targetY: windowHeight * (0.2 + Math.random() * 0.6),
-      size: 120 + Math.random() * 80, // 120-200px guitars (larger for detail)
+      size: size,
+      perspective: perspective,
+      scaledSize: size * perspective,
       rotation: Math.random() * Math.PI * 2,
       rotationSpeed: (Math.random() - 0.5) * 0.05, // Slower, more graceful spinning
       speed: 0.8 + Math.random() * 1.2, // Slower, more elegant movement
-      zPosition: -300 - Math.random() * 400, // Start further back
+      zPosition: zPosition,
       zSpeed: 2 + Math.random() * 3, // Slower approach
       direction: spawn.direction,
       // Realistic guitar colors
@@ -598,15 +605,33 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
     return updatedCircles;
   };
 
-  // Kepler's motion animation loop
+  // Kepler's motion animation loop.
+  // Throttled to ~30fps with time-scaled physics (slow orbital motion looks
+  // identical, React work is halved), and paused entirely while the header is
+  // scrolled offscreen on desktop. Mobile planets are position:fixed and stay
+  // visible on every section, so the loop keeps running there.
   useEffect(() => {
-    const animate = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let running = false;
+    let lastTime = performance.now();
+
+    const animate = (now) => {
+      if (!running) return;
+      animationRef.current = requestAnimationFrame(animate);
+
+      const elapsed = now - lastTime;
+      if (elapsed < 33) return; // ~30fps update budget
+      // Normalize to 60fps-equivalent steps so motion speed is frame-rate independent
+      const dt = Math.min(elapsed / 16.667, 3);
+      lastTime = now;
+
       setCircles(prevCircles => {
         if (prevCircles.length === 0) return prevCircles;
 
         let updatedCircles = prevCircles.map(circle => {
           // Update mean anomaly based on orbital period (Kepler's 2nd law: areas swept in equal time)
-          const deltaTime = 1;
+          const deltaTime = dt;
           const meanMotion = circle.orbitalPeriod;
           const direction = circle.clockwise ? 1 : -1;
           const newMeanAnomaly = circle.meanAnomaly + (meanMotion * direction * deltaTime);
@@ -709,7 +734,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
           }
           
           // Update planetary rotation
-          const newRotationAngle = circle.rotationAngle + circle.rotationSpeed;
+          const newRotationAngle = circle.rotationAngle + circle.rotationSpeed * dt;
           
           return {
             ...circle,
@@ -722,7 +747,7 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
             trueAnomaly: trueAnomaly,
             radius: radius,
             rotationAngle: newRotationAngle,
-            collisionEffect: Math.max(0, circle.collisionEffect - 0.5),
+            collisionEffect: Math.max(0, circle.collisionEffect - 0.5 * dt),
           };
         });
 
@@ -744,11 +769,15 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
 
       // Update supernovas
       setSupernovas(prevSupernovas => {
+        const spawnNew = Math.random() < 0.0005 * dt; // Very rare
+        // Keep the same reference while idle so React skips the re-render
+        if (prevSupernovas.length === 0 && !spawnNew) return prevSupernovas;
+
         const updated = prevSupernovas.map(supernova => {
           if (supernova.phase === 0) {
             // Expansion phase
-            const newSize = supernova.size + supernova.expansionSpeed;
-            const newShockwave = supernova.shockwaveRadius + supernova.expansionSpeed * 1.5;
+            const newSize = supernova.size + supernova.expansionSpeed * dt;
+            const newShockwave = supernova.shockwaveRadius + supernova.expansionSpeed * 1.5 * dt;
             
             if (newSize >= supernova.maxSize) {
               return {
@@ -769,14 +798,13 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
             // Fade phase
             return {
               ...supernova,
-              life: Math.max(0, supernova.life - 0.008),
+              life: Math.max(0, supernova.life - 0.008 * dt),
               intensity: supernova.intensity * supernova.life,
             };
           }
         }).filter(supernova => supernova.life > 0);
 
-        // Randomly create new supernovas
-        if (Math.random() < 0.0005 && updated.length < 2) { // Very rare, max 2 at once
+        if (spawnNew && updated.length < 2) { // Max 2 at once
           const windowWidth = window.innerWidth;
           const windowHeight = window.innerHeight;
           updated.push(createSupernova(windowWidth, windowHeight));
@@ -787,28 +815,32 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
 
       // Update flying guitars with realistic movement
       setFlyingGuitars(prevGuitars => {
+        const spawnNew = Math.random() < 0.001 * dt; // Rare spawn, quality over quantity
+        // Keep the same reference while idle so React skips the re-render
+        if (prevGuitars.length === 0 && !spawnNew) return prevGuitars;
+
         const updated = prevGuitars.map(guitar => {
           // Graceful curved movement toward target
           const dx = guitar.targetX - guitar.x;
           const dy = guitar.targetY - guitar.y;
-          const newX = guitar.x + dx * 0.008 + guitar.direction * guitar.speed;
-          
+          const newX = guitar.x + dx * 0.008 * dt + guitar.direction * guitar.speed * dt;
+
           // Natural floating oscillation
           const oscillationY = Math.sin(Date.now() * 0.001 * guitar.oscillationSpeed + guitar.oscillation) * 15;
-          const newY = guitar.y + dy * 0.008 + oscillationY;
-          
+          const newY = guitar.y + dy * 0.008 * dt + oscillationY;
+
           // Smooth Z-axis movement toward user
-          const newZPosition = guitar.zPosition + guitar.zSpeed;
-          
+          const newZPosition = guitar.zPosition + guitar.zSpeed * dt;
+
           // Gentle rotation
-          const newRotation = guitar.rotation + guitar.rotationSpeed;
+          const newRotation = guitar.rotation + guitar.rotationSpeed * dt;
           
           // Perspective scaling with smooth transitions
           const perspective = Math.max(0.3, 1 + newZPosition / 250);
           const scaledSize = guitar.size * perspective;
           
           // Update oscillation for next frame
-          const newOscillation = guitar.oscillation + guitar.oscillationSpeed;
+          const newOscillation = guitar.oscillation + guitar.oscillationSpeed * dt;
           
           // Remove guitar if it goes too far forward or off screen
           if (newZPosition > 150 || newX < -250 || newX > window.innerWidth + 250 ||
@@ -825,12 +857,11 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
             scaledSize: scaledSize,
             perspective: perspective,
             oscillation: newOscillation,
-            life: Math.max(0, guitar.life - 0.0005), // Slower fade for longer visibility
+            life: Math.max(0, guitar.life - 0.0005 * dt), // Slower fade for longer visibility
           };
         }).filter(guitar => guitar !== null && guitar.life > 0);
 
-        // Spawn new guitars less frequently for quality over quantity
-        if (Math.random() < 0.001 && updated.length < 3) { // Even rarer spawn, max 3 guitars
+        if (spawnNew && updated.length < 3) { // Max 3 guitars
           const windowWidth = window.innerWidth;
           const windowHeight = window.innerHeight;
           updated.push(createFlyingGuitar(windowWidth, windowHeight));
@@ -839,31 +870,48 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
         return updated;
       });
 
+      // Age collision effects (removed after the equivalent of 60 frames at 60fps)
+      setCollisionEffects(prev => {
+        if (prev.length === 0) return prev;
+        return prev
+          .map(effect => ({ ...effect, time: effect.time + dt }))
+          .filter(effect => effect.time < 60);
+      });
+    };
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      lastTime = performance.now();
       animationRef.current = requestAnimationFrame(animate);
     };
 
-    animationRef.current = requestAnimationFrame(animate);
-
-    return () => {
+    const stop = () => {
+      running = false;
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, []);
 
-  // Update collision effects
-  useEffect(() => {
-    const updateCollisionEffects = () => {
-      setCollisionEffects(prev => 
-        prev.map(effect => ({
-          ...effect,
-          time: effect.time + 1
-        })).filter(effect => effect.time < 60) // Remove after 60 frames (1 second at 60fps)
+    // Desktop: pause the whole simulation while the header is offscreen.
+    // Mobile keeps running because the planets are position:fixed and remain
+    // visible over every section.
+    const container = containerRef.current;
+    let observer = null;
+    if (container && window.innerWidth > 768 && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        ([entry]) => (entry.isIntersecting ? start() : stop()),
+        { rootMargin: '100px' }
       );
-    };
+      observer.observe(container);
+    } else {
+      start();
+    }
 
-    const interval = setInterval(updateCollisionEffects, 16); // ~60fps
-    return () => clearInterval(interval);
+    return () => {
+      stop();
+      if (observer) observer.disconnect();
+    };
   }, []);
 
 
@@ -1094,12 +1142,20 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
               filter: `blur(${depthBlur}px)`,
               boxShadow: isHovered || isSelected
                 ? `0 0 ${30 * depthScale}px ${circle.color}, 0 0 ${60 * depthScale}px ${circle.color}60, 0 0 ${20 * depthScale}px ${circle.color}40`
-                : circle.collisionEffect > 0 
+                : circle.collisionEffect > 0
                   ? `0 0 ${circle.collisionEffect * 3 * depthScale}px ${circle.color}, 0 0 ${circle.collisionEffect * 6 * depthScale}px ${circle.color}60, 0 0 ${circle.collisionEffect * 2 * depthScale}px ${circle.color}20`
-                  : `0 0 ${(8 + (circle.mass || 1) * 4) * depthScale}px rgba(0, 0, 0, 0.15), 0 0 ${(4 + (circle.mass || 1) * 2) * depthScale}px ${circle.color}30`,
-              transition: 'all 0.3s ease',
-              background: `radial-gradient(circle at 30% 30%, ${circle.color}${isHovered ? '40' : '20'}, ${circle.color}${isHovered ? '20' : '10'}, var(--white-color))`,
-              border: `2px solid ${circle.color}${isHovered ? '80' : '40'}`,
+                  : isDarkMode
+                    ? `0 0 ${(8 + (circle.mass || 1) * 4) * depthScale}px rgba(0, 0, 0, 0.15), 0 0 ${(4 + (circle.mass || 1) * 2) * depthScale}px ${circle.color}30`
+                    : `0 4px ${(10 + (circle.mass || 1) * 4) * depthScale}px rgba(0, 0, 0, 0.3), 0 0 ${(6 + (circle.mass || 1) * 3) * depthScale}px ${circle.color}50`,
+              // Only transition paint/composite properties — transitioning
+              // left/top/width/height forces continuous layout work
+              transition: 'transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease, opacity 0.3s ease',
+              // Light mode needs much stronger color or planets fade into the
+              // pastel background as white bubbles
+              background: isDarkMode
+                ? `radial-gradient(circle at 30% 30%, ${circle.color}${isHovered ? '40' : '20'}, ${circle.color}${isHovered ? '20' : '10'}, var(--white-color))`
+                : `radial-gradient(circle at 30% 30%, ${circle.color}${isHovered ? '90' : '60'}, ${circle.color}${isHovered ? '50' : '30'}, #fdfdfd)`,
+              border: `2px solid ${circle.color}${isDarkMode ? (isHovered ? '80' : '40') : (isHovered ? 'ff' : 'b0')}`,
               cursor: 'pointer',
               zIndex: isMobile 
                 ? (isHovered || isSelected ? 9999 : 9998) // Very high z-index on mobile to overcome all content
@@ -1447,6 +1503,24 @@ const Header = () => {
         className="app__header-info"
       >
         <HeaderTicket />
+
+        <motion.div
+          className="app__header-cta"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.6 }}
+        >
+          <a href="#work" className="cta-button cta-primary">
+            <AiOutlineRocket /> View My Work
+          </a>
+          <a
+            href={`${process.env.PUBLIC_URL}/resume.pdf`}
+            className="cta-button cta-outline"
+            download="Sudipta_Das_Resume.pdf"
+          >
+            <AiOutlineDownload /> Download Resume
+          </a>
+        </motion.div>
       </motion.div>
 
       <motion.div

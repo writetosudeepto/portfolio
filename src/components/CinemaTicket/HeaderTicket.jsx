@@ -20,7 +20,13 @@ const TicketCard = styled(motion(Card))(({ theme }) => ({
   transition: 'all 0.3s ease',
   border: '1px solid rgba(0, 0, 0, 0.1)',
   margin: '0', // Left aligned by default
-  
+
+  // Light mode needs a solid frosted base or the neon text has no contrast
+  '[data-theme="light"] &': {
+    background: 'rgba(255, 255, 255, 0.65)',
+    border: '1px solid rgba(0, 0, 0, 0.15)',
+  },
+
   '&:hover': {
     transform: 'translateY(-6px) scale(1.02)',
     boxShadow: '0 15px 45px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
@@ -152,7 +158,14 @@ const StubText = styled(Typography)(({ theme }) => ({
   letterSpacing: 4,
   fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", "Consolas", monospace',
   textShadow: '0 0 8px #00ff41, 0 0 12px rgba(0, 255, 65, 0.4)',
-  
+
+  // Neon green glow is unreadable on the light background
+  '[data-theme="light"] &': {
+    color: '#0a7a2f',
+    textShadow: 'none',
+    fontWeight: 500,
+  },
+
   '@media screen and (max-width: 768px)': {
     fontSize: '0.7rem',
   },
@@ -265,7 +278,14 @@ const StatusText = styled(Typography)(({ theme }) => ({
   fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", "Consolas", monospace',
   marginBottom: 8,
   textShadow: '0 0 6px #ff4444, 0 0 10px rgba(255, 68, 68, 0.3)',
-  
+
+  // Darker red without glow for the light background
+  '[data-theme="light"] &': {
+    color: '#b30000',
+    textShadow: 'none',
+    fontWeight: 500,
+  },
+
   // Phone screens
   '@media screen and (max-width: 480px)': {
     fontSize: '0.6rem',
@@ -386,7 +406,7 @@ const ProtocolText = styled(Typography)(({ theme }) => ({
   letterSpacing: 1,
   textTransform: 'uppercase',
   textShadow: '0 0 6px #00ccff, 0 0 10px rgba(0, 204, 255, 0.3)',
-  
+
   '&:last-child': {
     color: '#ffaa00',
     fontWeight: 400,
@@ -394,7 +414,20 @@ const ProtocolText = styled(Typography)(({ theme }) => ({
     letterSpacing: 2,
     textShadow: '0 0 6px #ffaa00, 0 0 10px rgba(255, 170, 0, 0.3)',
   },
-  
+
+  // Darker cyan/amber without glow for the light background
+  '[data-theme="light"] &': {
+    color: '#005c7a',
+    textShadow: 'none',
+    fontWeight: 500,
+
+    '&:last-child': {
+      color: '#8a5200',
+      textShadow: 'none',
+      fontWeight: 500,
+    },
+  },
+
   // Phone screens
   '@media screen and (max-width: 480px)': {
     fontSize: '0.55rem',

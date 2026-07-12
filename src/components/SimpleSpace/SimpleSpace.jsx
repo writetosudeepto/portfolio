@@ -5411,7 +5411,12 @@ const SimpleSpace = () => {
         zIndex: 0,
         pointerEvents: 'none'
       }}>
-        <Canvas camera={cameraConfig} style={{ background: 'transparent' }}>
+        <Canvas
+          camera={cameraConfig}
+          dpr={[1, 1.5]}
+          gl={{ antialias: false, powerPreference: 'high-performance' }}
+          style={{ background: 'transparent' }}
+        >
           <SimpleSpaceScene />
         </Canvas>
       </div>
@@ -5434,7 +5439,12 @@ const SimpleSpace = () => {
           pointerEvents: 'none'
         }}
       >
-        <Canvas camera={cameraConfig} style={{ background: 'transparent' }} gl={{ alpha: true }}>
+        <Canvas
+          camera={cameraConfig}
+          dpr={[1, 1.5]}
+          style={{ background: 'transparent' }}
+          gl={{ alpha: true, powerPreference: 'high-performance' }}
+        >
           <PlanetExpressShip layerRef={shipLayerRef} />
         </Canvas>
       </div>
