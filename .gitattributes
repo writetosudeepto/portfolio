@@ -1,0 +1,11 @@
+# Never apply line-ending conversion to binary assets
+*.pdf binary
+*.fbx binary
+*.glb binary
+*.blend binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
