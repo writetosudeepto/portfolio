@@ -5,6 +5,7 @@ import { AppWrap } from "../../wrapper";
 import { images } from "../../constants";
 import HeaderTicket from "../../components/CinemaTicket/HeaderTicket";
 import InteractiveBender from "../../components/InteractiveBender/InteractiveBender";
+import BlackHolePortal from "../../components/BlackHolePortal";
 import "./Header.scss";
 
 const scaleVariants = {
@@ -627,6 +628,12 @@ const PlanetarySkillCircles = ({ selectedPlanet, setSelectedPlanet, hoveredPlane
     const animate = (now) => {
       if (!running) return;
       animationRef.current = requestAnimationFrame(animate);
+
+      // Hold still while the black hole portal swallows the page
+      if (document.documentElement.hasAttribute('data-diving')) {
+        lastTime = now;
+        return;
+      }
 
       const elapsed = now - lastTime;
       if (elapsed < 33) return; // ~30fps update budget
@@ -1554,6 +1561,8 @@ const Header = () => {
           setHoveredPlanet={setHoveredPlanet}
         />
       </div>
+
+      <BlackHolePortal />
 
       {/* Planet Information Modal - Rendered outside planetary container */}
       {selectedPlanet && (

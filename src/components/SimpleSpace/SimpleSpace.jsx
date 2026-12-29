@@ -4,6 +4,7 @@ import { Stars } from '@react-three/drei';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import * as THREE from 'three';
+import HoleGravity from '../BlackHolePortal/HoleGravity';
 
 // Beautiful sci-fi cartoon spaceship
 function SimpleSpaceship({ position = [0, 0, 0], velocity = [0, 0, 1], size = 1, isDarkMode = false, shipType = 0 }) {
@@ -5383,6 +5384,8 @@ function SimpleSpaceScene() {
         />
       ))}
 
+      {/* Last, so it moves objects after their own animation has run */}
+      <HoleGravity />
     </>
   );
 }
@@ -5399,10 +5402,19 @@ const SimpleSpace = () => {
   // each frame (no React re-render).
   const shipLayerRef = useRef();
 
+  // Freeze both scenes while the black hole portal covers the screen.
+  const [frozen, setFrozen] = useState(false);
+  useEffect(() => {
+    const onDive = (e) => setFrozen(e.detail);
+    window.addEventListener('black-hole-dive', onDive);
+    return () => window.removeEventListener('black-hole-dive', onDive);
+  }, []);
+  const frameloop = frozen ? 'never' : 'always';
+
   return (
     <>
       {/* ── Background layer (z-index 0): stars, ships, astronaut, etc. ── */}
-      <div style={{
+      <div data-space-layer style={{
         position: 'fixed',
         top: 0,
         left: 0,
@@ -5415,7 +5427,8 @@ const SimpleSpace = () => {
           camera={cameraConfig}
           dpr={[1, 1.5]}
           gl={{ antialias: false, powerPreference: 'high-performance' }}
-          style={{ background: 'transparent' }}
+          style={{ background: 'transparent', pointerEvents: 'none' }}
+          frameloop={frameloop}
         >
           <SimpleSpaceScene />
         </Canvas>
@@ -5429,6 +5442,7 @@ const SimpleSpace = () => {
             fully clickable. ── */}
       <div
         ref={shipLayerRef}
+        data-space-layer
         style={{
           position: 'fixed',
           top: 0,
@@ -5442,7 +5456,8 @@ const SimpleSpace = () => {
         <Canvas
           camera={cameraConfig}
           dpr={[1, 1.5]}
-          style={{ background: 'transparent' }}
+          style={{ background: 'transparent', pointerEvents: 'none' }}
+          frameloop={frameloop}
           gl={{ alpha: true, powerPreference: 'high-performance' }}
         >
           <PlanetExpressShip layerRef={shipLayerRef} />
